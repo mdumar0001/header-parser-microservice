@@ -1,30 +1,46 @@
-// index.js
-// where your node app starts
+////
+const express = require("express");
+const cors = require("cors");
 
-// init project
-require('dotenv').config();
-var express = require('express');
-var app = express();
+const app = express();
 
-// enable CORS (https://en.wikipedia.org/wiki/Cross-origin_resource_sharing)
-// so that your API is remotely testable by FCC
-var cors = require('cors');
-app.use(cors({ optionsSuccessStatus: 200 })); // some legacy browsers choke on 204
+//  Middleware
+app.use(cors({ optionsSuccessStatus: 200 })); // FCC CORS
+app.use(express.json());
 
-// http://expressjs.com/en/starter/static-files.html
-app.use(express.static('public'));
-
-// http://expressjs.com/en/starter/basic-routing.html
-app.get('/', function (req, res) {
-  res.sendFile(__dirname + '/views/index.html');
+// Logger (just for showing professional touch)
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+  next();
 });
 
-// your first API endpoint...
-app.get('/api/hello', function (req, res) {
-  res.json({ greeting: 'hello API' });
+// Home route
+app.get("/", (req, res) => {
+  res.send(`
+    <h2>Request Header Parser Microservice</h2>
+    <p>Use <code>/api/whoami</code> to get your IP, language and software details.</p>
+  `);
 });
 
-// listen for requests :)
-var listener = app.listen(process.env.PORT || 3000, function () {
-  console.log('Your app is listening on port ' + listener.address().port);
+//  API route
+app.get("/api/whoami", (req, res) => {
+  const ip =
+    req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress;
+
+  res.json({
+    ipaddress: ip,
+    language: req.headers["accept-language"] || "Not available",
+    software: req.headers["user-agent"] || "Not available",
+  });
+});
+
+// ✅ Error handling
+app.use((req, res) => {
+  res.status(404).json({ error: "Not Found" });
+});
+
+// ✅ Start server
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running at http://localhost:${PORT}`);
 });
